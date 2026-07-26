@@ -1,0 +1,61 @@
+# ── Dependencies ──────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+
+# ── Build outputs ─────────────────────────────────────────
+dist/
+dist-ssr/
+src-tauri/target/
+src-tauri/gen/schemas/
+*.local
+
+# ── Logs ──────────────────────────────────────────────────
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ── Editor / OS ───────────────────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+Thumbs.db
+
+# ── Env / secrets ─────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.mobileprovision
+
+# Tauri updater private key — NEVER commit
+.tauri/*.key
+.tauri/*.key.password
+*.key
+
+# Keep public key & docs under .tauri
+!.tauri/*.key.pub
+!.tauri/README.md
+
+# ── Test / coverage ───────────────────────────────────────
+coverage/
+*.lcov
+
+# ── Misc ──────────────────────────────────────────────────
+*.bak
+.cache/
+.turbo/
+.eslintcache
+.parcel-cache/
