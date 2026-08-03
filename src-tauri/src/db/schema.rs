@@ -81,6 +81,79 @@ fn init_schema(conn: &Connection) -> Result<()> {
             key   TEXT PRIMARY KEY,
             value TEXT NOT NULL
         );
+
+        -- Canonical provider/model catalog shared by every CLI adapter.
+        CREATE TABLE IF NOT EXISTS catalog_providers (
+            id TEXT PRIMARY KEY, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE,
+            group_name TEXT, kind TEXT NOT NULL DEFAULT 'openai_compatible',
+            color TEXT, icon TEXT NOT NULL DEFAULT 'server',
+            sort_order INTEGER NOT NULL DEFAULT 0, is_favorite INTEGER NOT NULL DEFAULT 0,
+            base_url TEXT, api_backend TEXT, api_key TEXT, env_key TEXT, auth_mode TEXT,
+            notes TEXT, default_context_window INTEGER, default_temperature REAL,
+            website TEXT, extra_headers_json TEXT, extra_json TEXT,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS catalog_models (
+            id TEXT PRIMARY KEY,
+            provider_id TEXT NOT NULL REFERENCES catalog_providers(id) ON DELETE CASCADE,
+            model_id TEXT NOT NULL, display_name TEXT, description TEXT,
+            context_window INTEGER, max_tokens INTEGER, temperature REAL, reasoning INTEGER,
+            input_modes TEXT, thinking TEXT, is_custom INTEGER NOT NULL DEFAULT 0,
+            source TEXT NOT NULL DEFAULT 'catalog', extra_json TEXT,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            UNIQUE(provider_id, model_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS tool_provider_bindings (
+            id TEXT PRIMARY KEY,
+            provider_id TEXT NOT NULL REFERENCES catalog_providers(id) ON DELETE CASCADE,
+            tool TEXT NOT NULL, legacy_provider_id TEXT, external_id TEXT,
+            enabled INTEGER NOT NULL DEFAULT 1, config_json TEXT,
+            last_synced_at TEXT, last_sync_error TEXT,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            UNIQUE(provider_id, tool)
+        );
+
+        CREATE TABLE IF NOT EXISTS tool_model_bindings (
+            id TEXT PRIMARY KEY,
+            model_id TEXT NOT NULL REFERENCES catalog_models(id) ON DELETE CASCADE,
+            tool TEXT NOT NULL, legacy_model_id TEXT, external_selector TEXT,
+            enabled INTEGER NOT NULL DEFAULT 0, is_default INTEGER NOT NULL DEFAULT 0,
+            config_json TEXT, last_synced_at TEXT, last_sync_error TEXT,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            UNIQUE(model_id, tool)
+        );
+
+        -- Canonical MCP catalog shared by every CLI adapter.
+        CREATE TABLE IF NOT EXISTS mcp_catalog (
+            id TEXT PRIMARY KEY, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE,
+            transport TEXT NOT NULL, command TEXT, args_json TEXT, url TEXT,
+            env_json TEXT, headers_json TEXT, cwd TEXT, timeout_ms INTEGER,
+            auth_json TEXT, extra_json TEXT, source TEXT, conflict TEXT,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS tool_mcp_bindings (
+            id TEXT PRIMARY KEY,
+            mcp_id TEXT NOT NULL REFERENCES mcp_catalog(id) ON DELETE CASCADE,
+            tool TEXT NOT NULL, external_name TEXT, enabled INTEGER NOT NULL DEFAULT 0,
+            scope TEXT NOT NULL DEFAULT 'user', config_json TEXT,
+            last_synced_at TEXT, last_sync_error TEXT,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            UNIQUE(mcp_id, tool, scope)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_catalog_models_provider ON catalog_models(provider_id);
+        CREATE INDEX IF NOT EXISTS idx_tool_model_bindings_tool ON tool_model_bindings(tool, enabled);
+        CREATE INDEX IF NOT EXISTS idx_tool_mcp_bindings_tool ON tool_mcp_bindings(tool, enabled);
+
+        -- App-level settings (e.g. configurable central MCP directory).
+        CREATE TABLE IF NOT EXISTS app_settings (
+            key        TEXT PRIMARY KEY,
+            value      TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
         "#,
     )
     .map_err(|e| err(format!("sqlite schema: {e}")))?;
@@ -123,6 +196,18 @@ fn migrate(conn: &Connection) -> Result<()> {
         UPDATE providers SET icon = 'server' WHERE icon IS NULL OR icon = '';
         "#,
     );
+
+    // Shared model metadata columns used by any CLI adapter (Grok, OMP, …).
+    let model_cols: &[(&str, &str)] = &[
+        ("max_tokens", "INTEGER"),
+        ("reasoning", "INTEGER"),
+        ("input_modes", "TEXT"), // JSON array of input modalities, e.g. ["text","image"]
+        ("thinking", "TEXT"),    // JSON array of supported thinking levels
+    ];
+    for (col, ty) in model_cols {
+        let sql = format!("ALTER TABLE models ADD COLUMN {col} {ty}");
+        let _ = conn.execute_batch(&sql);
+    }
 
     Ok(())
 }

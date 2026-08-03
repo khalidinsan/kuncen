@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
-import { Info } from "lucide-react";
+import { Boxes, Info, Plug } from "lucide-react";
 import { getVersion } from "@tauri-apps/api/app";
 import { api } from "./lib/api";
 import type { ToolInfo } from "./lib/types";
 import { GrokPanel } from "./adapters/grok/GrokPanel";
+import { OmpPanel } from "./adapters/omp/OmpPanel";
 import { AboutPage } from "./pages/AboutPage";
+import { ModelsPage } from "./pages/ModelsPage";
+import { McpPage } from "./pages/McpPage";
 import {
   ClaudeBrandIcon,
   CodexBrandIcon,
@@ -14,11 +17,14 @@ import {
 import kuncenIcon from "./assets/kuncen-icon.png";
 import "./styles/app.css";
 
-type View = { kind: "tool"; id: string } | { kind: "about" };
+type View =
+  | { kind: "tool"; id: string }
+  | { kind: "catalog"; page: "models" | "mcp" }
+  | { kind: "about" };
 
 export default function App() {
   const [tools, setTools] = useState<ToolInfo[]>([]);
-  const [view, setView] = useState<View>({ kind: "tool", id: "grok" });
+  const [view, setView] = useState<View>({ kind: "catalog", page: "models" });
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState("0.1.0");
 
@@ -66,6 +72,38 @@ export default function App() {
             <span>juru kunci CLI</span>
           </div>
         </button>
+
+        <div className="sidebar-section">
+          <div className="sidebar-section-label">Catalog</div>
+          <div className="tool-list">
+            <button
+              type="button"
+              className={`tool-item ${
+                view.kind === "catalog" && view.page === "models" ? "active" : ""
+              }`}
+              onClick={() => setView({ kind: "catalog", page: "models" })}
+            >
+              <span className="tool-icon"><Boxes size={16} strokeWidth={1.75} /></span>
+              <span className="tool-meta">
+                <strong>Models</strong>
+                <span>shared by all CLIs</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              className={`tool-item ${
+                view.kind === "catalog" && view.page === "mcp" ? "active" : ""
+              }`}
+              onClick={() => setView({ kind: "catalog", page: "mcp" })}
+            >
+              <span className="tool-icon"><Plug size={16} strokeWidth={1.75} /></span>
+              <span className="tool-meta">
+                <strong>MCP</strong>
+                <span>shared by all CLIs</span>
+              </span>
+            </button>
+          </div>
+        </div>
 
         <div className="sidebar-section">
           <div className="sidebar-section-label">Tools</div>
@@ -136,28 +174,32 @@ export default function App() {
 
       {!error && view.kind === "about" && <AboutPage />}
 
-      {!error && view.kind === "tool" && current?.id === "grok" && (
-        <GrokPanel tool={current} />
+      {!error && view.kind === "catalog" && view.page === "models" && (
+        <ModelsPage />
       )}
+      {!error && view.kind === "catalog" && view.page === "mcp" && <McpPage />}
 
-      {!error &&
-        view.kind === "tool" &&
-        current &&
-        current.id !== "grok" && (
-          <div className="main">
-            <div className="content">
-              <div className="empty">
-                <div className="empty-icon brand-icon">
-                  {toolBrandIcon(current.id, 28)}
-                </div>
-                <div className="empty-title">Adapter not ready</div>
-                <div className="empty-desc">
-                  Adapter for {current.name} is not implemented yet.
+      {!error && view.kind === "tool" && current && (
+        <>
+          {current.id === "grok" && <GrokPanel tool={current} />}
+          {current.id === "omp" && <OmpPanel tool={current} />}
+          {current.id !== "grok" && current.id !== "omp" && (
+            <div className="main">
+              <div className="content">
+                <div className="empty">
+                  <div className="empty-icon brand-icon">
+                    {toolBrandIcon(current.id, 28)}
+                  </div>
+                  <div className="empty-title">Adapter not ready</div>
+                  <div className="empty-desc">
+                    Adapter for {current.name} is not implemented yet.
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </>
+      )}
 
       {!error && view.kind === "tool" && !current && (
         <div className="main">

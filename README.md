@@ -16,6 +16,28 @@ The acute accent marks Sundanese pronunciation: soft final **-én**, not a hard 
 - SQLite catalog (`~/.kuncen/kuncen.db`) as source of truth for providers/models
 - Auto-updater via GitHub Releases (`latest.json` + minisign)
 
+## Global catalog + OMP adapter (v0.2)
+
+Models and MCP are top-level **Catalog** pages, shared by every CLI adapter. SQLite is the canonical source of truth; adapter bindings store per-tool selectors, enabled/default state, config fields, and sync status.
+
+| Page / tab | Reads / writes |
+|------------|----------------|
+| Catalog → Models | CRUD for the shared provider/model catalog (no per-CLI controls) |
+| Catalog → MCP | CRUD for the shared MCP server catalog; configurable central MCP directory (`mcp-paths.json` servers auto-import, default `~/Documents/Code/MCP`, overridable in-app, `mcp.central_dir` setting, or `KUNCEN_MCP_HOME`) |
+| Grok → Models / MCP | enable catalog entries for Grok, set default model, sync the Grok config |
+| OMP → Models / MCP | enable catalog entries for OMP (per profile), set default model, sync OMP config |
+| OMP → Overview | binary, version, profile, agent dir, counts |
+| OMP → Settings | `omp config list/get/set/reset` bridge (curated + all schema keys) |
+| OMP → Tools & Safety | approval mode, per-tool policies, tool toggles, bash rules, limits |
+| OMP → Context | `AGENTS.md` / `RULES.md` / `SYSTEM.md` / `APPEND_SYSTEM.md` / `TITLE_SYSTEM.md` |
+| OMP → Agents | bundled agents + custom `agents/*.md` editor |
+| OMP → Skills | `skills/*/SKILL.md` discovery + editor + ignore toggles |
+| OMP → Observability | `omp stats`, `omp usage --redact`, `omp plugin doctor` |
+
+Agent dir: `PI_CODING_AGENT_DIR` else `~/.omp/agent` (default) or `~/.omp/profiles/<name>/agent` (named profile).
+
+Migration is additive and non-destructive: legacy `providers` / `models` rows remain as adapter materialization caches and rollback data. Canonical data lives in `catalog_providers`, `catalog_models`, and `mcp_catalog`; `tool_*_bindings` map that data to Grok / OMP.
+
 ## Dev
 
 ```bash
@@ -35,17 +57,18 @@ Requirements: Node 20+, Rust stable, platform WebView deps (see [Tauri prerequis
 | `npm run tauri:build` | Production bundle (+ updater artifacts when signing key is set) |
 | `npm run build` | Frontend only (`tsc` + Vite) |
 
-## Grok adapter (v0.1)
+## Grok adapter (v0.2)
 
 | Tab | Reads / writes |
 |-----|----------------|
 | Overview | paths, counts, optional `grok inspect` |
-| Models | SQLite catalog ↔ `[models]` / `[model.*]` in config |
-| MCP | `[mcp_servers.*]`, enable/disable |
+| Models | enable catalog models for Grok, set default; sync `[models]` / `[model.*]` |
+| MCP | enable catalog servers for Grok; sync `[mcp_servers.*]` |
 | Instructions | `~/.grok/rules/*.md`, project `AGENTS.md` etc. |
 | UI | `[ui]` prefs |
 | Config | full `config.toml` (validated before save) |
-| About | version, check / download / install updates |
+
+The Catalog pages hold definitions (CRUD); Grok-specific serializers write `[models]` / `[model.*]` and `[mcp_servers.*]` only when the user presses Sync in the Grok panel.
 
 Config root: `$GROK_HOME` or `~/.grok`.
 

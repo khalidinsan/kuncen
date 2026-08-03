@@ -14,6 +14,12 @@ pub struct ModelRow {
     pub description: Option<String>,
     pub context_window: Option<i64>,
     pub temperature: Option<f64>,
+    pub max_tokens: Option<i64>,
+    pub reasoning: Option<bool>,
+    /// JSON array of input modalities, e.g. `["text","image"]`
+    pub input_modes: Option<String>,
+    /// JSON array of supported thinking levels
+    pub thinking: Option<String>,
     pub is_custom: bool,
     pub enabled: bool,
     pub source: String,
@@ -35,6 +41,10 @@ pub struct ModelInput {
     pub description: Option<String>,
     pub context_window: Option<i64>,
     pub temperature: Option<f64>,
+    pub max_tokens: Option<i64>,
+    pub reasoning: Option<bool>,
+    pub input_modes: Option<String>,
+    pub thinking: Option<String>,
     pub is_custom: Option<bool>,
     pub source: Option<String>,
 }
@@ -57,20 +67,25 @@ fn map_model(row: &rusqlite::Row<'_>) -> rusqlite::Result<ModelRow> {
         description: row.get(6)?,
         context_window: row.get(7)?,
         temperature: row.get(8)?,
-        is_custom: row.get::<_, i64>(9)? != 0,
-        enabled: row.get::<_, i64>(10)? != 0,
-        source: row.get(11)?,
-        created_at: row.get(12)?,
-        updated_at: row.get(13)?,
-        provider_name: row.get(14)?,
-        provider_base_url: row.get(15)?,
+        max_tokens: row.get(9)?,
+        reasoning: row.get::<_, Option<i64>>(10)?.map(|v| v != 0),
+        input_modes: row.get(11)?,
+        thinking: row.get(12)?,
+        is_custom: row.get::<_, i64>(13)? != 0,
+        enabled: row.get::<_, i64>(14)? != 0,
+        source: row.get(15)?,
+        created_at: row.get(16)?,
+        updated_at: row.get(17)?,
+        provider_name: row.get(18)?,
+        provider_base_url: row.get(19)?,
     })
 }
 
 const SELECT_SQL: &str = r#"
 SELECT
   m.id, m.provider_id, m.tool, m.slug, m.model_id, m.display_name, m.description,
-  m.context_window, m.temperature, m.is_custom, m.enabled, m.source,
+  m.context_window, m.temperature, m.max_tokens, m.reasoning, m.input_modes, m.thinking,
+  m.is_custom, m.enabled, m.source,
   m.created_at, m.updated_at,
   p.name, p.base_url
 FROM models m
@@ -206,7 +221,8 @@ pub fn upsert_model(conn: &Connection, input: ModelInput) -> Result<ModelRow> {
         conn.execute(
             r#"UPDATE models SET
                 slug=?2, model_id=?3, display_name=?4, description=?5,
-                context_window=?6, temperature=?7, is_custom=?8, source=?9, updated_at=?10
+                context_window=?6, temperature=?7, max_tokens=?8, reasoning=?9,
+                input_modes=?10, thinking=?11, is_custom=?12, source=?13, updated_at=?14
               WHERE id=?1"#,
             params![
                 id,
@@ -216,6 +232,10 @@ pub fn upsert_model(conn: &Connection, input: ModelInput) -> Result<ModelRow> {
                 input.description,
                 input.context_window,
                 input.temperature,
+                input.max_tokens,
+                input.reasoning.map(|v| if v { 1 } else { 0 }),
+                input.input_modes,
+                input.thinking,
                 if is_custom { 1 } else { 0 },
                 source,
                 now
@@ -235,8 +255,9 @@ pub fn upsert_model(conn: &Connection, input: ModelInput) -> Result<ModelRow> {
     conn.execute(
         r#"INSERT INTO models
             (id, provider_id, tool, slug, model_id, display_name, description,
-             context_window, temperature, is_custom, enabled, source, created_at, updated_at)
-           VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,0,?11,?12,?12)"#,
+             context_window, temperature, max_tokens, reasoning, input_modes, thinking,
+             is_custom, enabled, source, created_at, updated_at)
+           VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,0,?15,?16,?16)"#,
         params![
             id,
             provider_id,
@@ -247,6 +268,10 @@ pub fn upsert_model(conn: &Connection, input: ModelInput) -> Result<ModelRow> {
             input.description,
             input.context_window,
             input.temperature,
+            input.max_tokens,
+            input.reasoning.map(|v| if v { 1 } else { 0 }),
+            input.input_modes,
+            input.thinking,
             if is_custom { 1 } else { 0 },
             source,
             now

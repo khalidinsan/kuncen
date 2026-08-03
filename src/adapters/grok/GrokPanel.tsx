@@ -9,11 +9,11 @@ import {
 } from "lucide-react";
 import type { GrokTab, ToolInfo } from "../../lib/types";
 import { OverviewTab } from "./OverviewTab";
-import { ModelsTab } from "./ModelsTab";
-import { McpTab } from "./McpTab";
 import { InstructionsTab } from "./InstructionsTab";
 import { UiTab } from "./UiTab";
 import { RawTab } from "./RawTab";
+import { ToolModelsPanel } from "../../components/ToolModelsPanel";
+import { ToolMcpPanel } from "../../components/ToolMcpPanel";
 
 const TABS: { id: GrokTab; label: string; icon: ReactNode }[] = [
   {
@@ -84,8 +84,8 @@ export function GrokPanel({ tool }: Props) {
 
       <div className="content">
         {tab === "overview" && <OverviewTab />}
-        {tab === "models" && <ModelsTab />}
-        {tab === "mcp" && <McpTab />}
+        {tab === "models" && <ToolModelsPanel tool="grok" />}
+        {tab === "mcp" && <ToolMcpPanel tool="grok" />}
         {tab === "instructions" && <InstructionsTab />}
         {tab === "ui" && <UiTab />}
         {tab === "raw" && <RawTab />}

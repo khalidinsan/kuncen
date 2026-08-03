@@ -50,6 +50,10 @@ export type ModelRow = {
   description: string | null;
   context_window: number | null;
   temperature: number | null;
+  max_tokens: number | null;
+  reasoning: boolean | null;
+  input_modes: string | null;
+  thinking: string | null;
   is_custom: boolean;
   enabled: boolean;
   source: string;
@@ -138,6 +142,10 @@ export type ModelInput = {
   description?: string | null;
   context_window?: number | null;
   temperature?: number | null;
+  max_tokens?: number | null;
+  reasoning?: boolean | null;
+  input_modes?: string | null;
+  thinking?: string | null;
   is_custom?: boolean | null;
   source?: string | null;
 };
@@ -251,10 +259,177 @@ export type GrokOverview = {
   grok_version: string | null;
 };
 
-export type GrokTab =
-  | "overview"
-  | "models"
-  | "mcp"
-  | "instructions"
-  | "ui"
-  | "raw";
+export type GrokTab = "overview" | "models" | "mcp" | "instructions" | "ui" | "raw";
+
+// ── Global catalog (canonical, shared across CLI adapters) ──────────
+
+export type CatalogToolId = "grok" | "omp";
+
+export type GlobalProviderBinding = {
+  tool: string;
+  legacy_provider_id: string | null;
+  external_id: string | null;
+  enabled: boolean;
+  config_json: string | null;
+  status: string;
+  last_sync_error: string | null;
+};
+
+export type GlobalProvider = {
+  id: string;
+  name: string;
+  slug: string;
+  group_name: string | null;
+  kind: string;
+  color: string | null;
+  icon: string;
+  sort_order: number;
+  is_favorite: boolean;
+  base_url: string | null;
+  api_backend: string | null;
+  has_api_key: boolean;
+  env_key: string | null;
+  auth_mode: string | null;
+  notes: string | null;
+  default_context_window: number | null;
+  default_temperature: number | null;
+  website: string | null;
+  extra_headers_json: string | null;
+  extra_json: string | null;
+  bindings: GlobalProviderBinding[];
+};
+
+export type GlobalModelBinding = {
+  tool: string;
+  legacy_model_id: string | null;
+  external_selector: string | null;
+  enabled: boolean;
+  is_default: boolean;
+  config_json: string | null;
+  status: string;
+  last_sync_error: string | null;
+};
+
+export type GlobalModel = {
+  id: string;
+  provider_id: string;
+  model_id: string;
+  display_name: string | null;
+  description: string | null;
+  context_window: number | null;
+  max_tokens: number | null;
+  temperature: number | null;
+  reasoning: boolean | null;
+  input_modes: string | null;
+  thinking: string | null;
+  is_custom: boolean;
+  source: string;
+  extra_json: string | null;
+  provider_name: string;
+  provider_slug: string;
+  bindings: GlobalModelBinding[];
+};
+
+export type GlobalModelsState = {
+  providers: GlobalProvider[];
+  models: GlobalModel[];
+  defaults: Record<string, string | null>;
+  db_path: string;
+  errors: string[];
+};
+
+export type GlobalProviderInput = {
+  id?: string;
+  name: string;
+  slug?: string | null;
+  group_name?: string | null;
+  kind: string;
+  color?: string | null;
+  icon: string;
+  sort_order: number;
+  is_favorite: boolean;
+  base_url?: string | null;
+  api_backend?: string | null;
+  api_key?: string;
+  env_key?: string | null;
+  auth_mode?: string | null;
+  notes?: string | null;
+  default_context_window?: number | null;
+  default_temperature?: number | null;
+  website?: string | null;
+  extra_headers_json?: string | null;
+  extra_json?: string | null;
+};
+
+export type GlobalModelInput = {
+  id?: string;
+  provider_id: string;
+  model_id: string;
+  display_name?: string | null;
+  description?: string | null;
+  context_window?: number | null;
+  max_tokens?: number | null;
+  temperature?: number | null;
+  reasoning?: boolean | null;
+  input_modes?: string | null;
+  thinking?: string | null;
+  is_custom?: boolean;
+  source?: string;
+  extra_json?: string | null;
+};
+
+export type McpBindingView = {
+  tool: string;
+  external_name: string | null;
+  enabled: boolean;
+  scope: string;
+  sync_status: string;
+  last_synced_at: string | null;
+  last_sync_error: string | null;
+  config_json: string | null;
+};
+
+export type McpServerView = {
+  id: string;
+  slug: string;
+  name: string;
+  transport: string;
+  command: string | null;
+  args: string[];
+  url: string | null;
+  env: Record<string, string>;
+  headers: Record<string, string>;
+  cwd: string | null;
+  timeout_ms: number | null;
+  auth_configured: boolean;
+  extra_json: string | null;
+  source: string;
+  conflict: string | null;
+  bindings: McpBindingView[];
+};
+
+export type GlobalMcpState = {
+  servers: McpServerView[];
+  grok_config_path: string | null;
+  omp_user_path: string | null;
+  /** Effective central MCP directory (env > app setting > default). */
+  central_dir: string | null;
+  import_errors: string[];
+};
+
+export type McpInput = {
+  id?: string;
+  slug?: string;
+  name: string;
+  transport: "stdio" | "http" | "sse";
+  command?: string | null;
+  args?: string[];
+  url?: string | null;
+  env?: Record<string, string>;
+  headers?: Record<string, string>;
+  cwd?: string | null;
+  timeout_ms?: number | null;
+  auth_json?: string;
+  source?: string;
+  extra_json?: string | null;
+};

@@ -1,5 +1,6 @@
 pub mod paths;
 pub mod toml_io;
+pub mod omp_paths;
 
 use serde::{Deserialize, Serialize};
 
@@ -8,18 +9,21 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "lowercase")]
 pub enum ToolId {
     Grok,
+    Omp,
 }
 
 impl ToolId {
     pub fn as_str(&self) -> &'static str {
         match self {
             ToolId::Grok => "grok",
+            ToolId::Omp => "omp",
         }
     }
 
     pub fn from_str_loose(s: &str) -> Option<Self> {
         match s.trim().to_ascii_lowercase().as_str() {
             "grok" => Some(ToolId::Grok),
+            "omp" | "oh-my-pi" | "ohmy pi" => Some(ToolId::Omp),
             _ => None,
         }
     }
